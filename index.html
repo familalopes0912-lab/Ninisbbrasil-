@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NumisBrasil Pro</title>
+    <!-- Link para o Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1f1f1f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2489/2489756.png">
+
+    <style>
+        :root { --primary: #ffcc00; --bg: #121212; --card-bg: #1f1f1f; --text: #ffffff; }
+        body { background-color: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; padding-bottom: 50px; display: flex; flex-direction: column; align-items: center; }
+        header { width: 100%; padding: 20px 0; text-align: center; background: var(--card-bg); box-shadow: 0 4px 15px rgba(0,0,0,0.6); position: sticky; top: 0; z-index: 100; }
+        .search-container { margin-top: 15px; width: 85%; max-width: 400px; }
+        input[type="text"] { width: 100%; padding: 12px; border-radius: 25px; border: none; background: #333; color: white; outline: none; text-align: center; font-size: 16px; }
+        .progress-container { width: 85%; max-width: 500px; background: #333; height: 10px; border-radius: 5px; margin: 15px auto; overflow: hidden; }
+        .progress-bar { width: 0%; height: 100%; background: var(--primary); transition: width 0.5s ease; }
+        .grid-moedas { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 15px; padding: 20px; width: 95%; max-width: 800px; box-sizing: border-box; }
+        .moeda-card { background: var(--card-bg); padding: 15px; border-radius: 15px; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: 0.3s; border: 2px solid transparent; }
+        .moeda-card.possui { border-color: var(--primary); background: #252525; }
+        .moeda-card img { width: 70px; height: 70px; opacity: 0.2; filter: grayscale(100%); transition: 0.4s; }
+        .moeda-card.possui img { opacity: 1; filter: grayscale(0%); transform: scale(1.1); }
+        .moeda-card p { font-size: 12px; margin-top: 10px; color: #888; }
+        .moeda-card.possui p { color: var(--primary); font-weight: bold; }
+        .btn-reset { margin-top: 30px; background: transparent; color: #555; border: 1px solid #333; padding: 8px 20px; border-radius: 20px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>NumisBrasil Pro</h1>
+    <div class="search-container">
+        <input type="text" id="searchInput" placeholder="Pesquisar moeda..." onkeyup="filterMoedas()">
+    </div>
+    <div style="margin-top:15px">Coleção: <span id="count">0</span> / <span id="total-count">0</span></div>
+    <div class="progress-container">
+        <div class="progress-bar" id="bar"></div>
+    </div>
+</header>
+
+<div class="grid-moedas" id="coinGrid"></div>
+
+<button class="btn-reset" onclick="resetColecao()">Zerar Coleção</button>
+
+<script>
+    const moedasData = [
+        { id: 1, nome: "1 Real", img: "https://upload.wikimedia.org/wikipedia/pt/thumb/3/32/1_real_anverso.png/200px-1_real_anverso.png" },
+        { id: 2, nome: "50 Centavos", img: "https://upload.wikimedia.org/wikipedia/pt/thumb/d/d4/50_centavos_anverso.png/200px-50_centavos_anverso.png" },
+        { id: 3, nome: "25 Centavos", img: "https://upload.wikimedia.org/wikipedia/pt/thumb/3/32/25_centavos_anverso.png/200px-25_centavos_anverso.png" },
+        { id: 4, nome: "10 Centavos", img: "https://upload.wikimedia.org/wikipedia/pt/thumb/0/0b/10_centavos_anverso_novo.png/200px-10_centavos_anverso_novo.png" },
+        { id: 5, nome: "5 Centavos", img: "https://upload.wikimedia.org/wikipedia/pt/thumb/b/b5/5_centavos_anverso_novo.png/200px-5_centavos_anverso_novo.png" },
+        { id: 6, nome: "1 Centavo", img: "https://upload.wikimedia.org/wikipedia/pt/thumb/d/d1/1_centavo_anverso.png/200px-1_centavo_anverso.png" }
+    ];
+
+    let minhaColecao = JSON.parse(localStorage.getItem('numisColecao')) || [];
+
+    function init() {
+        const grid = document.getElementById('coinGrid');
+        document.getElementById('total-count').innerText = moedasData.length;
+        grid.innerHTML = moedasData.map(moeda => `
+            <div class="moeda-card ${minhaColecao.includes(moeda.id) ? 'possui' : ''}" id="moeda-${moeda.id}" onclick="toggleMoeda(${moeda.id})">
+                <img src="${moeda.img}" alt="${moeda.nome}">
+                <p>${moeda.nome}</p>
+            </div>
+        `).join('');
+        updateStats();
+    }
+
+    function toggleMoeda(id) {
+        const index = minhaColecao.indexOf(id);
+        if (index > -1) minhaColecao.splice(index, 1);
+        else {
+            minhaColecao.push(id);
+            if (navigator.vibrate) navigator.vibrate(40);
+        }
+        document.getElementById(`moeda-${id}`).classList.toggle('possui');
+        localStorage.setItem('numisColecao', JSON.stringify(minhaColecao));
+        updateStats();
+    }
+
+    function updateStats() {
+        const porcentagem = (minhaColecao.length / moedasData.length) * 100;
+        document.getElementById('count').innerText = minhaColecao.length;
+        document.getElementById('bar').style.width = porcentagem + '%';
+    }
+
+    function filterMoedas() {
+        const termo = document.getElementById('searchInput').value.toLowerCase();
+        moedasData.forEach(moeda => {
+            document.getElementById(`moeda-${moeda.id}`).style.display = 
+                moeda.nome.toLowerCase().includes(termo) ? 'flex' : 'none';
+        });
+    }
+
+    function resetColecao() {
+        if(confirm("Zerar coleção?")) {
+            minhaColecao = [];
+            localStorage.clear();
+            init();
+        }
+    }
+
+    // REGISTRO DO SERVICE WORKER (PARA SER APP)
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js')
+            .then(() => console.log("App Pronto!"));
+    }
+
+    init();
+</script>
+
+</body>
+</html>
